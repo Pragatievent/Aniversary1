@@ -305,7 +305,13 @@ function initGiftPortrait() {
 }
 
 /* Gift Box Modal Functions */
+/* Gift Box Modal Functions */
 function openGiftModal() {
+    stopBalloonEffect();
+    if (typeof setLilyPaused === 'function') {
+        setLilyPaused(true);
+    }
+
     const modal = document.getElementById('gift-modal');
     modal.style.display = 'flex';
     initGiftPortrait();
@@ -318,8 +324,11 @@ function closeGiftModal() {
         cancelAnimationFrame(giftPortraitAnimId);
         giftPortraitAnimId = null;
     }
-}
 
+    if (typeof setLilyPaused === 'function') {
+        setLilyPaused(false);
+    }
+}
 function startBalloonEffect() {
     stopBalloonEffect();
 
@@ -673,13 +682,34 @@ void main(){
         mouse.tx = e.clientX / W * 2 - 1;
         mouse.ty = e.clientY / H * 2 - 1;
     });
-    let paused = false, t = 0, last = performance.now();
-    addEventListener('keydown', e => { if (e.key === ' ') { paused = !paused; e.preventDefault(); } });
+    let paused = false, t = 0, last = performance.now(), lilyRafId = null;
+
+    setLilyPaused = function (state) {
+        paused = state;
+        last = performance.now();
+        if (!paused && !lilyRafId) {
+            lilyRafId = requestAnimationFrame(frameLoop);
+        }
+    };
+
+    addEventListener('keydown', e => {
+        if (e.key === ' ') {
+            paused = !paused;
+            last = performance.now();
+            e.preventDefault();
+            if (!paused && !lilyRafId) {
+                lilyRafId = requestAnimationFrame(frameLoop);
+            }
+        }
+    });
 
     function frameLoop(now) {
+        lilyRafId = null;
+        if (paused) return;
+
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
-        if (!paused) t += dt;
+        t += dt;
 
         mouse.x += (mouse.tx - mouse.x) * 0.05;
         mouse.y += (mouse.ty - mouse.y) * 0.05;
@@ -731,8 +761,8 @@ void main(){
         bind(B.hair);
         gl.drawArrays(gl.LINES, 0, B.hair.n);
 
-        requestAnimationFrame(frameLoop);
+        lilyRafId = requestAnimationFrame(frameLoop);
     }
 
-    requestAnimationFrame(frameLoop);
+    lilyRafId = requestAnimationFrame(frameLoop);
 }
