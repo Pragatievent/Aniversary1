@@ -34,7 +34,6 @@
     <div id="app">
         <!-- Main Stage Container -->
         <div class="main-container" id="main-container">
-           <!-- In your Main Stage Container inside index.html -->
             <div class="message-card" id="message-card">
                 <h2 id="card-title">It's Our Special Day🥹💗✨</h2>
                 <p id="card-desc">I've created a little gift for youh🥹🫶🏻</p>
@@ -42,7 +41,18 @@
             </div>
         </div>
 
-        <!-- Tab 1: Special Message Section -->
+        <!-- NEW Tab: Flowers Page (Before Letter Page) -->
+        <section class="page-section flower-section" id="flower-section">
+            <canvas id="lily-gl" class="lily-canvas"></canvas>
+            <div class="flower-overlay">
+                <div class="flower-title-box">
+                    <h2 class="flower-heading">Flowers for my beutifull babyy</h2>
+                </div>
+                <button class="memories-btn" onclick="showLetterPage()">Next: My Letter For You ➔</button>
+            </div>
+        </section>
+
+        <!-- Tab 1: Special Message / Letter Section -->
         <section class="page-section" id="special-message-section">
             <div class="page-card">
                 <h2>My Dearest Kanak,</h2>
@@ -204,16 +214,20 @@
         <!-- Gift Surprise Modal -->
         <div class="image-modal" id="gift-modal" onclick="closeGiftModal()">
             <span class="close-modal">&times;</span>
-            <div class="modal-content-wrapper gift-popup" onclick="event.stopPropagation()">
-                <h2>🎉 Surprise! 🎉</h2>
-                <p>You are the best thing that has ever happened to me. Thank you for filling my world with endless happiness and love! I love you forever! ❤️</p>
+            <div class="modal-content-wrapper gift-portrait-popup" onclick="event.stopPropagation()">
+                <p class="gift-top-text">A LITTLE PIECE OF MY UNIVERSE</p>
+                <div class="gift-portrait-stage">
+                    <canvas id="gift-portrait"></canvas>
+                </div>
+                <h2 class="gift-portrait-title">Kanika<span>♡</span></h2>
+                <p class="gift-portrait-message">In a universe full of stars,<br>you are my favourite.</p>
             </div>
         </div>
 
-        <!-- Audio Element with Loop Enabled (renamed to song.mp3 for safe hosting) -->
+        <!-- Audio Element with Loop Enabled -->
         <audio id="birthday-audio" src="song.mp3" loop></audio>
     </div>
 
-    <script src="script.js?v=99"></script>
+    <script src="script.js?v=102"></script>
 </body>
 </html>
