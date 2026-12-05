@@ -274,14 +274,14 @@ function initGiftPortrait() {
 
     if (!giftPortraitImage) {
         giftPortraitImage = new Image();
-        giftPortraitImage.src = "kanika1.png";
+        giftPortraitImage.src = "Kanika1.png";
         giftPortraitImage.onload = () => {
             giftPortraitLoaded = true;
             resizeGiftPortraitCanvas();
             giftPortraitStartTime = performance.now();
         };
         giftPortraitImage.onerror = () => {
-            console.error("Could not load kanika1.png. Check filename and location.");
+            console.error("Could not load Kanika1.png. Check filename and location.");
         };
 
         window.addEventListener("mousemove", (e) => {
