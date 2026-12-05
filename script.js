@@ -13,6 +13,8 @@ const steps = [
 let currentStep = 0;
 let balloonInterval = null;
 let lilyInitialized = false;
+let setLilyPaused = null;
+let resumeLilyTimeout = null;
 
 function checkPassword() {
     const inputVal = document.getElementById('pass-input').value;
@@ -41,7 +43,7 @@ function nextStep() {
 
     } else if (currentBtnText === "PLAY MUSIC") {
         const audio = document.getElementById('birthday-audio');
-        audio.play().catch(e => console.log("Audio autoplay restricted by browser"));
+        audio.play().catch(() => console.log("Audio autoplay restricted by browser"));
 
     } else if (currentBtnText === "FLY BALLOONS") {
         startBalloonEffect();
@@ -56,7 +58,7 @@ function nextStep() {
         initLilyAnimation();
 
         const audio = document.getElementById('birthday-audio');
-        audio.play().catch(e => console.log("Audio autoplay restricted by browser"));
+        audio.play().catch(() => console.log("Audio autoplay restricted by browser"));
 
         return;
     }
@@ -133,6 +135,7 @@ let giftPortraitParticles = [];
 let giftPortraitStartTime = 0;
 let giftPortraitImage = null;
 let giftPortraitLoaded = false;
+let giftDotSprite = null;
 
 const giftPortraitMouse = { x: 0, y: 0 };
 
@@ -147,6 +150,25 @@ const giftPortraitSettings = {
     mouseStrength: 2,
     floatingStrength: 0.25
 };
+
+function getGiftDotSprite() {
+    if (giftDotSprite) return giftDotSprite;
+    const size = 12;
+    const sprite = document.createElement("canvas");
+    sprite.width = size;
+    sprite.height = size;
+    const sctx = sprite.getContext("2d");
+    const grad = sctx.createRadialGradient(size / 2, size / 2, 0.5, size / 2, size / 2, size / 2);
+    grad.addColorStop(0, "rgba(255, 255, 255, 1)");
+    grad.addColorStop(0.7, "rgba(255, 255, 255, 0.85)");
+    grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    sctx.fillStyle = grad;
+    sctx.beginPath();
+    sctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+    sctx.fill();
+    giftDotSprite = sprite;
+    return giftDotSprite;
+}
 
 function getGiftGray(r, g, b) {
     return 0.299 * r + 0.587 * g + 0.114 * b;
@@ -213,7 +235,7 @@ function createGiftPortraitParticles(canvas, W, H) {
                 startY: Math.random() * H,
                 targetX: startX + x,
                 targetY: startY + y,
-                size: giftPortraitSettings.particleSize + light * 0.55,
+                size: (giftPortraitSettings.particleSize + light * 0.55) * 2.2,
                 alpha: finalAlpha * (0.22 + light * 0.70),
                 phase: Math.random() * Math.PI * 2
             });
@@ -225,8 +247,9 @@ function resizeGiftPortraitCanvas() {
     const canvas = document.getElementById("gift-portrait");
     if (!canvas || !canvas.parentElement) return;
     const rect = canvas.parentElement.getBoundingClientRect();
-    const W = Math.floor(rect.width);
-    const H = Math.floor(rect.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const W = Math.floor(rect.width * dpr);
+    const H = Math.floor(rect.height * dpr);
     if (W <= 0 || H <= 0) return;
 
     canvas.width = W;
@@ -238,9 +261,11 @@ function animateGiftPortrait() {
     const canvas = document.getElementById("gift-portrait");
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
+    const sprite = getGiftDotSprite();
     const W = canvas.width;
     const H = canvas.height;
 
+    ctx.globalAlpha = 1;
     ctx.fillStyle = "#030303";
     ctx.fillRect(0, 0, W, H);
 
@@ -249,7 +274,8 @@ function animateGiftPortrait() {
     const eased = 1 - Math.pow(1 - progress, 4);
     const time = performance.now() * 0.001;
 
-    giftPortraitParticles.forEach(p => {
+    for (let i = 0; i < giftPortraitParticles.length; i++) {
+        const p = giftPortraitParticles[i];
         const x = p.startX + (p.targetX - p.startX) * eased;
         const y = p.startY + (p.targetY - p.startY) * eased;
 
@@ -259,12 +285,15 @@ function animateGiftPortrait() {
         const offsetX = giftPortraitMouse.x * giftPortraitSettings.mouseStrength * progress;
         const offsetY = giftPortraitMouse.y * giftPortraitSettings.mouseStrength * progress;
 
-        ctx.beginPath();
-        ctx.arc(x + floatX + offsetX, y + floatY + offsetY, p.size, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255,255,255,${p.alpha})`;
-        ctx.fill();
-    });
+        const drawX = x + floatX + offsetX;
+        const drawY = y + floatY + offsetY;
+        const r = p.size;
 
+        ctx.globalAlpha = p.alpha;
+        ctx.drawImage(sprite, drawX - r, drawY - r, r * 2, r * 2);
+    }
+
+    ctx.globalAlpha = 1;
     giftPortraitAnimId = requestAnimationFrame(animateGiftPortrait);
 }
 
@@ -305,8 +334,11 @@ function initGiftPortrait() {
 }
 
 /* Gift Box Modal Functions */
-/* Gift Box Modal Functions */
 function openGiftModal() {
+    if (resumeLilyTimeout) {
+        clearTimeout(resumeLilyTimeout);
+        resumeLilyTimeout = null;
+    }
     stopBalloonEffect();
     if (typeof setLilyPaused === 'function') {
         setLilyPaused(true);
@@ -320,15 +352,28 @@ function openGiftModal() {
 function closeGiftModal() {
     const modal = document.getElementById('gift-modal');
     modal.style.display = 'none';
+
     if (giftPortraitAnimId) {
         cancelAnimationFrame(giftPortraitAnimId);
         giftPortraitAnimId = null;
     }
+    giftPortraitParticles = [];
 
-    if (typeof setLilyPaused === 'function') {
-        setLilyPaused(false);
+    const flowerSection = document.getElementById('flower-section');
+    const flowerVisible = flowerSection && flowerSection.style.display === 'flex';
+
+    if (resumeLilyTimeout) {
+        clearTimeout(resumeLilyTimeout);
+    }
+
+    if (flowerVisible && typeof setLilyPaused === 'function') {
+        resumeLilyTimeout = setTimeout(() => {
+            setLilyPaused(false);
+            resumeLilyTimeout = null;
+        }, 250);
     }
 }
+
 function startBalloonEffect() {
     stopBalloonEffect();
 
@@ -377,6 +422,7 @@ function startBalloonEffect() {
 function initLilyAnimation() {
     if (lilyInitialized) {
         if (typeof resizeLily === 'function') resizeLily();
+        if (typeof setLilyPaused === 'function') setLilyPaused(false);
         return;
     }
     lilyInitialized = true;
